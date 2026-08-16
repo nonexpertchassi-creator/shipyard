@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0a0710">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%234f7cff%22/%3E%3C/svg%3E">
+<title>Orb Forge</title>
+<style>
+  html,body{margin:0;height:100%;background:#06040c;overflow:hidden;
+    -webkit-tap-highlight-color:transparent;touch-action:none}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  canvas{display:block;border-radius:14px;box-shadow:0 0 80px rgba(140,80,255,.14)}
+  #dash{position:fixed;top:10px;right:12px;z-index:30;background:#1b1230;color:#a99bd0;
+    border:1px solid #2e2145;border-radius:8px;padding:6px 11px;font:600 11px system-ui;cursor:pointer}
+</style>
+</head>
+<body>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <button id="dash">지표</button>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

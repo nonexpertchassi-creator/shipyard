@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%234f7cff%22/%3E%3C/svg%3E">
+<title>운영 대시보드 — Shipyard</title>
+<style>
+:root{color-scheme:dark}
+.viz-root{
+  --surface-0:#111110; --surface-1:#1a1a19; --surface-2:#232322;
+  --border:#33322f;
+  --text-primary:#ffffff; --text-secondary:#c3c2b7; --text-muted:#8a8981;
+  --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70; --series-4:#c98500;
+  --good:#199e70; --warn:#c98500; --crit:#e66767;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-0);color:var(--text-primary);
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.55}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:-.2px}
+.lede{color:var(--text-secondary);font-size:13.5px;margin:0 0 6px;max-width:70ch}
+.meta{color:var(--text-muted);font-size:12px;margin:0 0 26px}
+h2{font-size:15px;margin:34px 0 4px;letter-spacing:-.1px}
+.note{color:var(--text-muted);font-size:12.5px;margin:0 0 14px;max-width:78ch}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:18px}
+
+/* 스탯 타일 — 단일 헤드라인 숫자는 차트가 아니라 타일이 맞다 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.tile{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:15px 17px}
+.tile .k{font-size:11.5px;color:var(--text-muted);letter-spacing:.2px}
+.tile .v{font-size:27px;font-weight:700;margin-top:5px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:11.5px;color:var(--text-secondary);margin-top:3px}
+
+/* 퍼널 — 크기 비교이므로 가로 막대 */
+.funnel{display:flex;flex-direction:column;gap:9px}
+.fr{display:grid;grid-template-columns:120px 1fr 92px;align-items:center;gap:12px;font-size:12.5px}
+.fr .lab{color:var(--text-secondary);text-align:right}
+.track{height:22px;background:var(--surface-2);border-radius:4px;overflow:hidden;position:relative}
+.bar{height:100%;border-radius:0 4px 4px 0;transition:width .5s cubic-bezier(.3,.8,.4,1)}
+.fr .num{font-variant-numeric:tabular-nums;color:var(--text-primary);font-weight:600}
+.fr .num small{color:var(--text-muted);font-weight:400;display:block;font-size:10.5px}
+
+/* 시뮬레이터 */
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.sim{grid-template-columns:1fr}}
+.ctl{margin-bottom:15px}
+.ctl label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-secondary);margin-bottom:6px}
+.ctl label b{color:var(--text-primary);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--series-1)}
+select{background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);
+  border-radius:7px;padding:7px 9px;font-size:12.5px;width:100%}
+.res{display:flex;flex-direction:column;gap:10px}
+.rr{display:grid;grid-template-columns:96px 1fr 104px;align-items:center;gap:11px;font-size:12.5px}
+.rr .lab{color:var(--text-secondary)}
+.rr .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:14px}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--text-muted);font-weight:600;font-size:11.5px}
+td{color:var(--text-secondary);font-variant-numeric:tabular-nums}
+td.n{text-align:right}
+.pill{display:inline-block;padding:2px 7px;border-radius:5px;font-size:10.5px;font-weight:700}
+
+.tip{position:fixed;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:8px;padding:8px 11px;font-size:12px;opacity:0;transition:opacity .12s;z-index:99;
+  box-shadow:0 8px 22px rgba(0,0,0,.5);max-width:260px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-bottom:12px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.links a{background:var(--surface-1);border:1px solid var(--border);color:var(--text-primary);
+  text-decoration:none;padding:9px 14px;border-radius:9px;font-size:13px;font-weight:600}
+.links a:hover{border-color:#4a4945}
+.empty{color:var(--text-muted);font-size:13px;padding:24px;text-align:center}
+button.reset{background:transparent;border:1px solid var(--border);color:var(--text-muted);
+  border-radius:7px;padding:6px 11px;font-size:11.5px;cursor:pointer}
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+
+  <h1>운영 대시보드</h1>
+  <p class="lede">게임을 플레이하면 이벤트가 여기 쌓입니다. 실제 퍼블리셔가 매일 보는 지표와 같은 계산식입니다 —
+  퍼널의 어느 칸에서 사람이 빠지는지가 곧 잃은 돈입니다.</p>
+  <p class="meta" id="meta"></p>
+
+  <div class="links">
+    <a href="../games/01-neon-dodge/">▶ Neon Dodge (광고)</a>
+    <a href="../games/02-orb-forge/">▶ Orb Forge (IAP)</a>
+    <a href="../games/03-glyph-lock/">▶ Glyph Lock (유료)</a>
+    <a href="../">← 허브</a>
+  </div>
+
+  <h2>핵심 지표</h2>
+  <p class="note">ARPDAU(일일 활성 유저당 매출)는 퍼블리셔가 가장 먼저 보는 한 줄입니다.
+  이 숫자에 예상 DAU를 곱하면 그게 사업계획서의 매출란입니다.</p>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>퍼널</h2>
+  <p class="note">광고는 <b>요청 → 응답(fill) → 노출 → 클릭</b> 네 칸을 통과해야 돈이 됩니다.
+  결제는 <b>상점 진입 → 시도 → 성공</b> 세 칸입니다. 칸 사이 낙차가 최적화 대상입니다.</p>
+  <div class="card"><div class="funnel" id="funnel"></div></div>
+
+  <h2>수익 모델 시뮬레이터</h2>
+  <p class="note">"수익이 어떻게 발견되는가"의 실제 답. 유저 수를 바꿔가며 세 모델의 월 매출이
+  어떻게 갈라지는지 보세요. 광고는 <b>양</b>이 필요하고, 유료 판매는 <b>도달</b>이 필요합니다.</p>
+  <div class="card sim">
+    <div>
+      <div class="ctl">
+        <label>일일 활성 유저 (DAU) <b id="v-dau">1,000</b></label>
+        <input type="range" id="dau" min="10" max="100000" value="1000" step="10">
+      </div>
+      <div class="ctl">
+        <label>유저 지역 (eCPM을 3~10배 가릅니다)</label>
+        <select id="geo">
+          <option value="tier1">Tier 1 — 미국/영국/일본 (×1.0)</option>
+          <option value="tier2" selected>Tier 2 — 한국/유럽 (×0.35)</option>
+          <option value="tier3">Tier 3 — 동남아/남미 (×0.12)</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label>유저당 일일 리워드 광고 시청 <b id="v-ads">2.0</b></label>
+        <input type="range" id="adsper" min="0" max="8" value="2" step="0.5">
+      </div>
+      <div class="ctl">
+        <label>결제 전환율 (유료 유저 비율) <b id="v-conv">2.0%</b></label>
+        <input type="range" id="conv" min="0" max="10" value="2" step="0.1">
+      </div>
+      <div class="ctl">
+        <label>플랫폼</label>
+        <select id="plat">
+          <option value="0.30">Google Play / App Store / Steam — 30%</option>
+          <option value="0.15">Play·App Store 소규모 프로그램 — 15%</option>
+          <option value="0.10">itch.io 기본 — 10%</option>
+          <option value="0.029">웹 직접판매 (Stripe) — 2.9%</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <div class="legend">
+        <span><i style="background:var(--series-1)"></i>광고형</span>
+        <span><i style="background:var(--series-2)"></i>인앱결제형</span>
+        <span><i style="background:var(--series-3)"></i>유료 판매형</span>
+      </div>
+      <div class="res" id="sim"></div>
+      <p class="note" style="margin-top:16px" id="simnote"></p>
+    </div>
+  </div>
+
+  <h2>최근 이벤트</h2>
+  <p class="note">게임 코드가 실제로 쏘고 있는 로그입니다. 출시할 땐 이 sink를 GA4나 Firebase로 바꾸기만 하면 됩니다.
+    <button class="reset" id="reset">전체 초기화</button>
+  </p>
+  <div class="card" style="padding:6px 8px"><div id="table"></div></div>
+
+</div>
+<div class="tip" id="tip"></div>
+
+<script type="module">
+import { Telemetry } from '../core/telemetry.js';
+import { Store } from '../core/store.js';
+
+const $ = (s) => document.querySelector(s);
+const tip = $('#tip');
+const fmt = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = (n) => '$' + fmt(n, n < 100 ? 2 : 0);
+
+function hover(el, html) {
+  el.addEventListener('mousemove', (e) => {
+    tip.innerHTML = html;
+    tip.style.opacity = 1;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px';
+    tip.style.top = (e.clientY + 16) + 'px';
+  });
+  el.addEventListener('mouseleave', () => (tip.style.opacity = 0));
+}
+
+/* ── 실측 지표 ── */
+const s = Telemetry.summary();
+const log = Telemetry.all();
+
+$('#meta').textContent = Store.persistent
+  ? `이벤트 ${log.length}건 · 활동일 ${s.days_active}일 · 저장소 정상`
+  : `이벤트 ${log.length}건 · ⚠ 저장소 접근 불가(샌드박스) — 메모리에만 기록됩니다`;
+
+const tiles = [
+  ['총 매출', usd(s.revenue_usd), '광고 + 결제 실수령액'],
+  ['ARPDAU', '$' + s.arpdau.toFixed(4), '활동일당 매출'],
+  ['플레이', fmt(s.plays), `세션당 ${s.plays_per_session}회`],
+  ['광고 노출', fmt(s.impressions), `필레이트 ${s.fill_rate}%`],
+  ['eCPM', '$' + s.ecpm.toFixed(2), '1000노출당 매출'],
+  ['결제 전환', s.conversion + '%', `${s.purchases}건 / 상점 ${s.store_opens}회`],
+];
+$('#tiles').innerHTML = tiles
+  .map(([k, v, sub]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`)
+  .join('');
+
+/* ── 퍼널 ── */
+const steps = [
+  ['세션 시작', s.sessions, 'var(--series-1)', '앱을 연 횟수 = DAU의 원재료'],
+  ['플레이', s.plays, 'var(--series-1)', '실제로 게임을 시작한 횟수'],
+  ['광고 요청', s.ad_requests, 'var(--series-2)', '광고 SDK에 재고를 요청'],
+  ['광고 응답', Math.round(s.ad_requests * s.fill_rate / 100), 'var(--series-2)', `필레이트 ${s.fill_rate}% — 요청해도 재고가 없을 수 있습니다`],
+  ['광고 노출', s.impressions, 'var(--series-2)', '여기서부터 돈이 발생합니다'],
+  ['상점 진입', s.store_opens, 'var(--series-3)', '결제 의사가 생긴 순간'],
+  ['결제 시도', s.purchase_intents, 'var(--series-3)', '스토어 다이얼로그를 띄운 횟수'],
+  ['결제 성공', s.purchases, 'var(--series-3)', `실패 ${s.purchase_fails}건 — 잔액·카드·지역 문제`],
+];
+const max = Math.max(1, ...steps.map((x) => x[1]));
+$('#funnel').innerHTML = steps.map(([lab, v, col, why], i) => {
+  const prev = i > 0 ? steps[i - 1][1] : v;
+  const drop = prev > 0 && v < prev ? Math.round((1 - v / prev) * 100) : 0;
+  return `<div class="fr" data-why="${why}"><div class="lab">${lab}</div>
+    <div class="track"><div class="bar" style="width:${(v / max) * 100}%;background:${col}"></div></div>
+    <div class="num">${fmt(v)}${drop ? `<small>−${drop}%</small>` : ''}</div></div>`;
+}).join('');
+document.querySelectorAll('.fr').forEach((el) => hover(el, `<b>${el.querySelector('.lab').textContent}</b><br>${el.dataset.why}`));
+
+/* ── 시뮬레이터 ── */
+const ECPM = { rewarded: 17, interstitial: 8, banner: 0.35 };
+const GEO = { tier1: 1.0, tier2: 0.35, tier3: 0.12 };
+
+function sim() {
+  const dau = +$('#dau').value;
+  const geo = GEO[$('#geo').value];
+  const adsPer = +$('#adsper').value;
+  const conv = +$('#conv').value / 100;
+  const cut = +$('#plat').value;
+  const keep = 1 - cut;
+
+  $('#v-dau').textContent = fmt(dau);
+  $('#v-ads').textContent = adsPer.toFixed(1);
+  $('#v-conv').textContent = (conv * 100).toFixed(1) + '%';
+
+  // 광고형: 리워드 + 전면(리워드의 60%) + 배너(세션당 8노출). 광고 매출은 이미 네트워크 몫이 빠진 순매출.
+  const adImp = dau * (adsPer + adsPer * 0.6 + 8);
+  const adRev = (dau * adsPer * ECPM.rewarded
+              + dau * adsPer * 0.6 * ECPM.interstitial
+              + dau * 8 * ECPM.banner) / 1000 * geo * 30;
+
+  // IAP: 결제 유저의 평균 월 결제액 $9 (F2P 관측 중앙값 근처). 여기에 플랫폼 수수료.
+  const iapRev = dau * conv * 9 * keep;
+
+  // 유료 판매: DAU가 아니라 "도달"의 함수. 도달 유저의 4%가 구매(스팀 상점 페이지 평균 전환 근처).
+  const paidRev = dau * 0.04 * 4.99 * keep;
+
+  const rows = [
+    ['광고형', adRev, 'var(--series-1)', `월 노출 ${fmt(adImp * 30)}회 · 리워드 eCPM $${(ECPM.rewarded * geo).toFixed(2)}`],
+    ['인앱결제형', iapRev, 'var(--series-2)', `결제 유저 ${fmt(Math.round(dau * conv))}명 × $9 × 수수료 후 ${Math.round(keep * 100)}%`],
+    ['유료 판매형', paidRev, 'var(--series-3)', `구매 ${fmt(Math.round(dau * 0.04))}건 × $4.99 × 수수료 후 ${Math.round(keep * 100)}%`],
+  ];
+  const m = Math.max(1, ...rows.map((r) => r[1]));
+  $('#sim').innerHTML = rows.map(([lab, v, col, why]) =>
+    `<div class="rr" data-why="${why}"><div class="lab">${lab}</div>
+     <div class="track"><div class="bar" style="width:${(v / m) * 100}%;background:${col}"></div></div>
+     <div class="num">${usd(v)}</div></div>`).join('');
+  document.querySelectorAll('.rr').forEach((el) =>
+    hover(el, `<b>${el.querySelector('.lab').textContent}</b> · 월 매출<br>${el.dataset.why}`));
+
+  const best = rows.slice().sort((a, b) => b[1] - a[1])[0];
+  const min100 = Math.ceil(100 / (adRev / 30)) || 0;
+  $('#simnote').innerHTML =
+    `현재 조건에서는 <b style="color:var(--text-primary)">${best[0]}</b>이 가장 큽니다 (월 ${usd(best[1])}).<br><br>
+     광고 네트워크 최소 지급액 $100까지 <b style="color:var(--text-primary)">약 ${isFinite(min100) && min100 > 0 ? fmt(min100) : '∞'}일</b> 걸립니다 —
+     그 전까지는 통장에 한 푼도 안 들어옵니다. 이게 "출시했는데 왜 돈이 안 들어오지"의 정체입니다.`;
+}
+['dau', 'geo', 'adsper', 'conv', 'plat'].forEach((id) =>
+  $('#' + id).addEventListener('input', sim));
+sim();
+
+/* ── 이벤트 테이블 (색상 외 식별 수단 = 접근성 요건) ── */
+const COLOR = { ad_impression: 'var(--good)', purchase_success: 'var(--good)',
+  purchase_fail: 'var(--crit)', ad_nofill: 'var(--warn)', energy_blocked: 'var(--warn)',
+  paywall_hit: 'var(--warn)', refund: 'var(--crit)' };
+
+const recent = log.slice(-40).reverse();
+$('#table').innerHTML = recent.length ? `<table>
+  <thead><tr><th>시각</th><th>게임</th><th>이벤트</th><th>상세</th><th class="n">매출</th></tr></thead>
+  <tbody>${recent.map((e) => {
+    const rest = Object.entries(e).filter(([k]) =>
+      !['t', 'name', 'game', 'session', 'revenue_usd'].includes(k))
+      .map(([k, v]) => `${k}=${v}`).join(' · ');
+    const c = COLOR[e.name];
+    return `<tr><td>${new Date(e.t).toLocaleTimeString('ko-KR')}</td><td>${e.game}</td>
+      <td><span class="pill" style="background:${c || 'var(--surface-2)'};color:${c ? '#08120d' : 'var(--text-secondary)'}">${e.name}</span></td>
+      <td style="color:var(--text-muted)">${rest.slice(0, 70)}</td>
+      <td class="n">${e.revenue_usd ? '$' + e.revenue_usd.toFixed(4) : ''}</td></tr>`;
+  }).join('')}</tbody></table>`
+  : `<div class="empty">아직 이벤트가 없습니다. 위 게임 중 하나를 플레이하고 돌아오세요.</div>`;
+
+$('#reset').onclick = () => {
+  if (!confirm('모든 지표와 세이브를 지웁니다. 계속할까요?')) return;
+  ['sy:telemetry:log', 'sy:days', 'sy:installedAt', 'sy:entitlements',
+   'sy:nd:best', 'sy:of:save', 'sy:gl:save'].forEach((k) => Store.del(k));
+  location.reload();
+};
+</script>
+</body>
+</html>

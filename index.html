@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%234f7cff%22/%3E%3C/svg%3E">
+<title>Shipyard — 양산형 게임 3종 + 운영 지표</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0d0f18;color:#e8ecff;font-family:system-ui,-apple-system,sans-serif;line-height:1.6}
+.wrap{max-width:940px;margin:0 auto;padding:56px 20px 90px}
+h1{font-size:34px;margin:0 0 8px;letter-spacing:-.8px}
+.lede{color:#9aa3c9;font-size:15px;max-width:62ch;margin:0 0 6px}
+.sub{color:#5f688f;font-size:13px;margin:0 0 40px}
+h2{font-size:16px;margin:44px 0 14px;color:#c3caea}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(268px,1fr));gap:16px}
+.card{display:block;text-decoration:none;color:inherit;background:#161a2b;
+  border:1px solid #262b45;border-radius:16px;padding:22px;transition:transform .18s,border-color .18s}
+.card:hover{transform:translateY(-3px);border-color:#3c4468}
+.tag{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.6px;
+  padding:3px 8px;border-radius:5px;margin-bottom:11px}
+.card h3{margin:0 0 6px;font-size:19px;letter-spacing:-.3px}
+.card p{margin:0;color:#8b93b8;font-size:12.8px;line-height:1.55}
+.card .hook{margin-top:12px;padding-top:12px;border-top:1px solid #262b45;
+  color:#6c76a0;font-size:11.5px}
+.wide{background:#141828;border:1px solid #262b45;border-radius:16px;padding:24px}
+.wide p{color:#8b93b8;font-size:13.2px;margin:0 0 14px;max-width:70ch}
+.btn{display:inline-block;background:#4f7cff;color:#fff;text-decoration:none;
+  padding:11px 20px;border-radius:10px;font-weight:700;font-size:14px}
+ol{color:#8b93b8;font-size:13.2px;padding-left:20px;max-width:72ch}
+ol li{margin-bottom:9px} ol b{color:#c3caea}
+code{background:#1c2136;padding:2px 6px;border-radius:5px;font-size:12px;color:#a8b4e8}
+.foot{margin-top:50px;color:#4e5678;font-size:12px;border-top:1px solid #1e2338;padding-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Shipyard</h1>
+  <p class="lede">양산형 게임 3종. 각각 다른 수익 모델을 하나씩 물고 있습니다.
+  목표는 게임이 팔리는 게 아니라, 출시부터 정산까지의 파이프라인을 직접 통과해보는 것입니다.</p>
+  <p class="sub">공용 코어 4파일 (엔진 · 저장 · 계측 · 수익화) 위에 게임 3개. 에셋 0개, 의존성 0개.</p>
+
+  <h2>게임</h2>
+  <div class="grid">
+    <a class="card" href="games/01-neon-dodge/">
+      <span class="tag" style="background:#1e3a8a;color:#93b4ff">광고형 · A안</span>
+      <h3>Neon Dodge</h3>
+      <p>원버튼 회피 아케이드. 죽으면 광고를 보고 부활합니다. 3판마다 전면광고, 하단에 상시 배너.</p>
+      <div class="hook">배우는 것 — 필레이트 / eCPM / 리워드 완주율, 그리고 "광고를 어디에 박아야 안 도망가는가"</div>
+    </a>
+    <a class="card" href="games/02-orb-forge/">
+      <span class="tag" style="background:#4c1d95;color:#c4b5fd">인앱결제형 · B안</span>
+      <h3>Orb Forge</h3>
+      <p>오브를 제련하고 합치는 방치형. 에너지가 8초에 1칸씩 찹니다. 젬으로 그 시간을 건너뜁니다.</p>
+      <div class="hook">배우는 것 — 시간 게이트가 매출로 바뀌는 정확한 지점. 소모성 vs 영구 아이템의 경제학</div>
+    </a>
+    <a class="card" href="games/03-glyph-lock/">
+      <span class="tag" style="background:#78350f;color:#f5c86e">유료 판매형 · C안</span>
+      <h3>Glyph Lock</h3>
+      <p>라이트아웃 퍼즐. 6스테이지 무료, 그 다음은 $4.99. 광고도 결제창도 없이 벽 하나뿐입니다.</p>
+      <div class="hook">배우는 것 — 데모 경계 설정, 위시리스트, 환불 처리, 그리고 30% 수수료의 무게</div>
+    </a>
+  </div>
+
+  <h2>운영</h2>
+  <div class="wide">
+    <p>게임을 플레이하면 이벤트가 쌓입니다. 대시보드에서 퍼널이 어디서 새는지, 그리고
+    유저 수를 바꿨을 때 세 모델의 월 매출이 어떻게 갈라지는지 직접 돌려볼 수 있습니다.</p>
+    <a class="btn" href="ops/dashboard.html">운영 대시보드 열기 →</a>
+  </div>
+
+  <h2>여기서 실제 출시까지</h2>
+  <ol>
+    <li><b>웹 (오늘)</b> — GitHub Pages로 이미 공개 상태. itch.io 업로드는 파일 압축해서 드래그하면 끝, 비용 0원.</li>
+    <li><b>CrazyGames</b> — 실제 광고 수익이 발생하는 첫 지점. SDK 붙이면 총 용량 50MB 제한. 지금 프로젝트는 약 60KB.</li>
+    <li><b>안드로이드</b> — <code>npx cap add android</code>로 감싸고, 개발자 등록 $25.
+      단 신규 개인 계정은 <b>테스터 12명 × 연속 14일</b> 폐쇄테스트를 통과해야 프로덕션 배포가 열립니다. 여기가 진짜 벽입니다.</li>
+    <li><b>Steam</b> — 게임당 $100(매출 $1,000 넘으면 환급). 출시 <b>2주 전</b>에 상점 페이지를 공개해야 하고, 위시리스트가 첫 주 매출을 결정합니다.</li>
+    <li><b>iOS</b> — 연 $99. 심사가 가장 까다롭지만 리젝 경험 자체가 학습입니다.</li>
+    <li><b>닌텐도</b> — 개발자 승인이 필요하고 사업자 등록이 사실상 전제입니다. 위 단계를 통과한 실적을 들고 가는 게 순서입니다.</li>
+  </ol>
+  <p class="sub" style="margin-top:16px">자세한 체크리스트·비용·기간은 <code>docs/platform-hurdles.md</code>에 있습니다.</p>
+
+  <div class="foot">
+    코어 4파일을 공유하므로 4번째 게임을 추가하는 비용은 게임 로직 1개 파일뿐입니다. 그게 "양산형"의 의미입니다.
+  </div>
+</div>
+</body>
+</html>
