@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%233987e5%22/%3E%3C/svg%3E">
+<title>게임 수익 모델 시뮬레이터</title>
+<style>
+:root{color-scheme:dark}
+.viz-root{
+  --surface-0:#111110; --surface-1:#1a1a19; --surface-2:#232322; --border:#33322f;
+  --text-primary:#fff; --text-secondary:#c3c2b7; --text-muted:#8a8981;
+  --series-1:#3987e5; --series-2:#d95926; --series-3:#199e70;
+  --good:#199e70; --warn:#c98500; --crit:#e66767;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface-0);color:var(--text-primary);
+  font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.55}
+.wrap{max-width:1060px;margin:0 auto;padding:32px 20px 90px}
+h1{font-size:25px;margin:0 0 6px;letter-spacing:-.4px}
+.lede{color:var(--text-secondary);font-size:14px;margin:0 0 4px;max-width:72ch}
+.sub{color:var(--text-muted);font-size:12.5px;margin:0 0 30px;max-width:72ch}
+h2{font-size:15px;margin:36px 0 5px}
+.note{color:var(--text-muted);font-size:12.5px;margin:0 0 14px;max-width:80ch}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:13px;padding:20px}
+.cols{display:grid;grid-template-columns:340px 1fr;gap:20px}
+@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.ctl{margin-bottom:16px}
+.ctl label{display:flex;justify-content:space-between;font-size:12.5px;
+  color:var(--text-secondary);margin-bottom:6px;gap:10px}
+.ctl label b{color:var(--text-primary);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctl .hint{font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.45}
+input[type=range]{width:100%;accent-color:var(--series-1)}
+select{background:var(--surface-2);color:var(--text-primary);border:1px solid var(--border);
+  border-radius:7px;padding:8px 10px;font-size:12.5px;width:100%}
+.bars{display:flex;flex-direction:column;gap:13px;margin-bottom:22px}
+.br{display:grid;grid-template-columns:104px 1fr 116px;align-items:center;gap:12px;font-size:13px}
+.br .lab{color:var(--text-secondary)}
+.track{height:26px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.bar{height:100%;border-radius:0 4px 4px 0;transition:width .45s cubic-bezier(.3,.8,.4,1)}
+.br .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;font-size:15px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-bottom:16px}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin-top:6px}
+.tile{background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:13px 15px}
+.tile .k{font-size:11px;color:var(--text-muted)}
+.tile .v{font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.tile .s{font-size:11px;color:var(--text-secondary);margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+th{color:var(--text-muted);font-weight:600;font-size:11.5px}
+td{color:var(--text-secondary);font-variant-numeric:tabular-nums}
+td.n{text-align:right}
+td b{color:var(--text-primary)}
+.verdict{background:var(--surface-2);border-left:3px solid var(--series-1);
+  border-radius:0 9px 9px 0;padding:15px 17px;font-size:13px;color:var(--text-secondary);margin-top:4px}
+.verdict b{color:var(--text-primary)}
+.tip{position:fixed;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;font-size:12px;opacity:0;transition:opacity .12s;z-index:99;
+  box-shadow:0 8px 22px rgba(0,0,0,.5);max-width:280px;color:var(--text-secondary)}
+.tip b{color:var(--text-primary)}
+.foot{margin-top:44px;padding-top:18px;border-top:1px solid var(--border);
+  color:var(--text-muted);font-size:11.5px;line-height:1.7}
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+
+<h1>게임 수익 모델 시뮬레이터</h1>
+<p class="lede">유저 수를 바꿔가며 광고형 · 인앱결제형 · 유료 판매형의 월 매출이 어디서 갈라지는지 봅니다.
+<b>광고는 양이 필요하고, 유료 판매는 도달이 필요합니다.</b></p>
+<p class="sub">기본값은 실제 관측 범위에서 가져온 보수적 추정치입니다. 정확한 예언이 아니라 <b>자릿수 감각</b>을 잡는 도구입니다.</p>
+
+<div class="cols">
+  <div class="card">
+    <div class="ctl">
+      <label>일일 활성 유저 (DAU) <b id="v-dau">1,000</b></label>
+      <!-- 로그 스케일. 선형이면 현실적 구간(10~500)이 슬라이더 왼쪽 끝 1%에 뭉친다. -->
+      <input type="range" id="dau" min="0" max="100" value="50" step="1">
+      <div class="hint">로그 스케일 (10 ~ 100,000). 개인 개발자 첫 게임의 현실적 범위는 10~500명입니다.</div>
+    </div>
+    <div class="ctl">
+      <label>유저 지역</label>
+      <select id="geo">
+        <option value="1.0">Tier 1 — 미국·영국·일본·호주</option>
+        <option value="0.35" selected>Tier 2 — 한국·서유럽</option>
+        <option value="0.12">Tier 3 — 동남아·남미·인도</option>
+      </select>
+      <div class="hint">eCPM을 3~10배 가릅니다. 같은 게임, 같은 노출수라도 매출이 8배 차이 납니다.</div>
+    </div>
+    <div class="ctl">
+      <label>유저당 일일 리워드 광고 <b id="v-ads">2.0회</b></label>
+      <input type="range" id="adsper" min="0" max="8" value="2" step="0.5">
+      <div class="hint">부활·2배보상 같은 자발적 시청. 3회를 넘기면 대개 게임이 광고 시청 도구가 됩니다.</div>
+    </div>
+    <div class="ctl">
+      <label>결제 전환율 <b id="v-conv">2.0%</b></label>
+      <input type="range" id="conv" min="0" max="10" value="2" step="0.1">
+      <div class="hint">F2P 업계 평균은 1~3%입니다. 5%를 넘으면 의심해야 할 수치입니다.</div>
+    </div>
+    <div class="ctl">
+      <label>결제 유저 월 평균 결제액 <b id="v-arppu">$9</b></label>
+      <input type="range" id="arppu" min="1" max="60" value="9" step="1">
+      <div class="hint">소수의 고래가 평균을 끌어올립니다. 중앙값은 훨씬 낮습니다.</div>
+    </div>
+    <div class="ctl">
+      <label>유료 게임 가격 <b id="v-price">$4.99</b></label>
+      <input type="range" id="price" min="0.99" max="29.99" value="4.99" step="1">
+    </div>
+    <div class="ctl">
+      <label>플랫폼 수수료</label>
+      <select id="plat">
+        <option value="0.30" selected>Google Play · App Store · Steam — 30%</option>
+        <option value="0.15">Play · App Store 소규모 프로그램 — 15%</option>
+        <option value="0.25">Steam 매출 $1,000만 초과분 — 25%</option>
+        <option value="0.10">itch.io 기본값 — 10%</option>
+        <option value="0.029">웹 직접판매 (Stripe) — 2.9%</option>
+      </select>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="legend">
+        <span><i style="background:var(--series-1)"></i>광고형</span>
+        <span><i style="background:var(--series-2)"></i>인앱결제형</span>
+        <span><i style="background:var(--series-3)"></i>유료 판매형</span>
+      </div>
+      <div class="bars" id="bars"></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+
+    <h2>현실 점검</h2>
+    <p class="note">매출이 발생하는 것과 <b>돈이 통장에 들어오는 것</b>은 다른 문제입니다.</p>
+    <div class="tiles" id="tiles"></div>
+  </div>
+</div>
+
+<h2>손익분기 — 언제 본전을 뽑는가</h2>
+<p class="note">플랫폼 등록비를 회수하는 데 걸리는 시간. 현재 설정 기준 각 모델의 최선값으로 계산합니다.</p>
+<div class="card" style="padding:8px 10px">
+  <table id="be">
+    <thead><tr><th>플랫폼</th><th>초기비용</th><th>수수료</th><th>최소지급액</th><th class="n">본전까지</th><th class="n">첫 입금까지</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="foot">
+  계산식 — 광고: (리워드 × eCPM$17 + 전면 × eCPM$8 + 배너 8노출 × eCPM$0.35) ÷ 1000 × 지역배수 × 30일.
+  광고 매출은 네트워크 몫이 이미 빠진 순매출이라 플랫폼 수수료가 붙지 않습니다.<br>
+  인앱결제: DAU × 전환율 × 월결제액 × (1 − 수수료). &nbsp;유료 판매: DAU를 신규 도달로 보고 4% 구매 × 가격 × (1 − 수수료).<br>
+  최소 지급액 — AdMob·Google Play $100 / App Store $150 / Steam $100. 그 아래는 이월되고 입금되지 않습니다.
+</div>
+
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const tip = $('#tip');
+const fmt = (n, d = 0) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const usd = (n) => '$' + (n < 1000 ? fmt(n, 2) : fmt(n, 0));
+const days = (n) => !isFinite(n) || n <= 0 ? '—' : n > 3650 ? '10년+' : n > 365 ? fmt(n / 365, 1) + '년' : fmt(Math.ceil(n)) + '일';
+
+function hover(el, html) {
+  el.onmousemove = (e) => {
+    tip.innerHTML = html; tip.style.opacity = 1;
+    tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + 'px';
+    tip.style.top = (e.clientY + 16) + 'px';
+  };
+  el.onmouseleave = () => (tip.style.opacity = 0);
+}
+
+const ECPM = { rewarded: 17, interstitial: 8, banner: 0.35 };
+
+function calc() {
+  // 슬라이더 0~100 → DAU 10~100,000 (로그)
+  const dau = Math.round(10 * Math.pow(10, +$('#dau').value / 25) / 10) * 10 || 10;
+  const geo = +$('#geo').value, adsPer = +$('#adsper').value;
+  const conv = +$('#conv').value / 100, arppu = +$('#arppu').value;
+  const price = +$('#price').value, cut = +$('#plat').value, keep = 1 - cut;
+
+  $('#v-dau').textContent = fmt(dau);
+  $('#v-ads').textContent = adsPer.toFixed(1) + '회';
+  $('#v-conv').textContent = (conv * 100).toFixed(1) + '%';
+  $('#v-arppu').textContent = '$' + arppu;
+  $('#v-price').textContent = '$' + price.toFixed(2);
+
+  const impDay = dau * (adsPer + adsPer * 0.6 + 8);
+  const adDay = (dau * adsPer * ECPM.rewarded
+               + dau * adsPer * 0.6 * ECPM.interstitial
+               + dau * 8 * ECPM.banner) / 1000 * geo;
+  const ad = adDay * 30;
+  const iap = dau * conv * arppu * keep;
+  const paid = dau * 0.04 * price * keep;
+
+  return { dau, geo, cut, keep, price, impDay, adDay, ad, iap, paid,
+           payers: Math.round(dau * conv), buyers: Math.round(dau * 0.04) };
+}
+
+function render() {
+  const r = calc();
+  const rows = [
+    ['광고형', r.ad, 'var(--series-1)',
+      `월 노출 <b>${fmt(r.impDay * 30)}회</b><br>리워드 eCPM <b>$${(ECPM.rewarded * r.geo).toFixed(2)}</b> (지역 반영)<br>광고 매출엔 플랫폼 수수료가 붙지 않습니다`],
+    ['인앱결제형', r.iap, 'var(--series-2)',
+      `결제 유저 <b>${fmt(r.payers)}명</b><br>수수료 차감 후 <b>${Math.round(r.keep * 100)}%</b> 수령<br>매출의 대부분은 상위 1% 고래에서 나옵니다`],
+    ['유료 판매형', r.paid, 'var(--series-3)',
+      `구매 <b>${fmt(r.buyers)}건</b> × $${r.price.toFixed(2)}<br>DAU가 아니라 <b>신규 도달</b>의 함수입니다<br>도달이 멈추면 매출도 멈춥니다`],
+  ];
+  const m = Math.max(1, ...rows.map((x) => x[1]));
+  $('#bars').innerHTML = rows.map(([lab, v, col]) =>
+    `<div class="br"><div class="lab">${lab}</div>
+     <div class="track"><div class="bar" style="width:${(v / m) * 100}%;background:${col}"></div></div>
+     <div class="num">${usd(v)}</div></div>`).join('');
+  [...document.querySelectorAll('.br')].forEach((el, i) =>
+    hover(el, `<b>${rows[i][0]}</b> · 월 ${usd(rows[i][1])}<br>${rows[i][2]}`));
+
+  const best = rows.slice().sort((a, b) => b[1] - a[1])[0];
+  const worst = rows.slice().sort((a, b) => a[1] - b[1])[0];
+  const gap = worst[1] > 0 ? (best[1] / worst[1]).toFixed(1) : '∞';
+  const total = best[1];
+  $('#verdict').innerHTML =
+    `DAU ${fmt(r.dau)}명 기준 <b>${best[0]}</b>이 가장 큽니다 — 월 <b>${usd(best[1])}</b>,
+     최하위(${worst[0]})의 <b>${gap}배</b>.<br><br>` +
+    (total < 100
+      ? `다만 월 <b>${usd(total)}</b>는 최소 지급액 $100에 못 미칩니다. <b>입금은 0원입니다.</b>
+         출시했는데 돈이 안 들어오는 이유의 대부분이 이겁니다.`
+      : total < 1200
+      ? `연 환산 <b>${usd(total * 12)}</b>. 용돈은 되지만 생활은 안 됩니다. 여기서 대부분이 그만둡니다.`
+      : `연 환산 <b>${usd(total * 12)}</b>. 이 구간부터는 유저 획득 비용(UA)을 태울지가 진짜 의사결정이 됩니다.`);
+
+  const tiles = [
+    ['일 매출 (최선)', usd(best[1] / 30), best[0]],
+    ['$100 도달', days(100 / (best[1] / 30)), '첫 입금 가능 시점'],
+    ['광고 노출/일', fmt(r.impDay), `유저당 ${(r.impDay / Math.max(r.dau, 1)).toFixed(1)}회`],
+    ['수수료 손실/월', usd((r.iap + r.paid) * (r.cut / r.keep)), `${Math.round(r.cut * 100)}% 플랫폼 몫`],
+  ];
+  $('#tiles').innerHTML = tiles.map(([k, v, s]) =>
+    `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
+
+  const monthlyBest = best[1];
+  const PLATS = [
+    ['itch.io / GitHub Pages', 0, 0.10, 10],
+    ['CrazyGames (웹 광고)', 0, 0, 100],
+    ['Google Play', 25, 0.30, 100],
+    ['Steam (게임 1개)', 100, 0.30, 100],
+    ['App Store', 99, 0.30, 150],
+    ['Nintendo', null, null, null],
+  ];
+  $('#be tbody').innerHTML = PLATS.map(([name, cost, c, min]) => {
+    if (cost === null) return `<tr><td><b>${name}</b></td><td>승인제</td><td>NDA</td><td>계약별</td>
+      <td class="n">—</td><td class="n" style="color:var(--text-muted)">개발자 승인이 먼저</td></tr>`;
+    const perDay = monthlyBest / 30;
+    return `<tr><td><b>${name}</b></td><td>${cost ? '$' + cost : '무료'}</td>
+      <td>${Math.round(c * 100)}%</td><td>$${min}</td>
+      <td class="n">${cost ? days(cost / perDay) : '즉시'}</td>
+      <td class="n">${days(min / perDay)}</td></tr>`;
+  }).join('');
+}
+
+['dau', 'geo', 'adsper', 'conv', 'arppu', 'price', 'plat']
+  .forEach((id) => $('#' + id).addEventListener('input', render));
+render();
+</script>
+</body>
+</html>
